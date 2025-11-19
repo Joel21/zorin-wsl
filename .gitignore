@@ -1,0 +1,58 @@
+# Lockard-llc build artifacts and heavy binaries
+lockard-llc.iso
+filesystem.squashfs
+lockard-llc.tar.gz
+lockard-llc.wsl
+lockard-llc.ico
+rootfs/
+rootfs-desktop/
+
+# Virtual disks and swap
+*.vhdx
+*.vhd
+*.vhdx.tmp
+
+# Windows mirror (if accidentally mounted/copied)
+/mnt/c/lockard-llc/
+
+# Generated or downloaded icons
+custom-icon.*
+*.ico
+
+# Secrets and credentials
+secrets/
+**/secrets/
+*.env
+*.key
+*.pem
+keys.env
+
+# Packaging outputs
+*.tar
+*.zip
+*.gz
+*.bz2
+
+# Editor/temp files
+*.log
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml
+
+# Language-specific
+node_modules/
+__pycache__/
+*.pyc
+
+# OS files
+*.bak
+
+# Ignore local overrides
+.localrc
+
+# Prevent accidentally adding the workspace WSL config
+/mnt/c/Users/*/.wslconfig
