@@ -1,4 +1,4 @@
-name: Build Antix WSL
+name: Build antiX 26.1 WSL
 on:
   workflow_dispatch:
 permissions:
@@ -8,25 +8,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Descargar y extraer ISO
+      - name: Descargar y extraer antiX 26.1 Core ISO
         run: |
           sudo apt-get update && sudo apt-get install -y squashfs-tools p7zip-full
           sudo mkdir -p /mnt/work && sudo chown $USER:$USER /mnt/work
           curl -fL "https://flylife.dl.sourceforge.net/project/antix-linux/Final/antiX-26.1/antiX-26.1_x64-core.iso?viasf=1&fid=a88859dd7b250cd4&e=1798671544&st=5poQv_N3E2fhxD7gWI--Jw" -o /mnt/work/antix.iso
-          7z x /mnt/work/antix.iso casper/filesystem.squashfs -o/mnt/work
+          7z x /mnt/work/antix.iso antiX/linuxfs -o/mnt/work
           rm -f /mnt/work/antix.iso
-          sudo unsquashfs -d /mnt/work/fs /mnt/work/casper/filesystem.squashfs
-      - name: Limpiar GUI y crear OOBE
+          sudo unsquashfs -d /mnt/work/fs /mnt/work/antiX/linuxfs
+      - name: Limpiar kernel/firmware y crear OOBE para WSL 1
         run: |
           sudo chroot /mnt/work/fs /bin/bash -c "
             export DEBIAN_FRONTEND=noninteractive
-            PKGS=\$(dpkg-query -W -f='\${Package}\n' | grep -E '^(antix-|gnome-|xserver-|wayland|mesa-|nvidia-|vulkan|libreoffice|firefox|thunderbird|vlc|rhythmbox|totem|wine|cups|bluez|network-manager|modemmanager|fonts-|linux-image|linux-headers|linux-modules|linux-firmware|snapd|flatpak)' || true)
+            PKGS=\$(dpkg-query -W -f='\${Package}\n' | grep -E '^(linux-image|linux-headers|linux-modules|firmware-|grub)' || true)
             if [ -n \"\$PKGS\" ]; then
-              apt-get purge -y --allow-remove-essential \$PKGS || true
+              apt-get purge -y \$PKGS || true
             fi
             apt-get autoremove -y --purge || true
             apt-get clean
-            rm -rf /boot/* /lib/modules/* /lib/firmware/* /var/lib/snapd/* /opt/* /var/cache/* /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/icons/* /usr/share/themes/* /usr/share/wallpapers/* /usr/share/locale/[a-d]* /usr/share/locale/[f-z]* /etc/resolv.conf /etc/machine-id
+            rm -rf /boot/* /lib/modules/* /lib/firmware/* /var/cache/* /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /etc/resolv.conf /etc/machine-id
             touch /etc/machine-id
           "
           sudo mkdir -p /mnt/work/fs/usr/lib/wsl
@@ -35,7 +35,7 @@ jobs:
           set -e
           DEFAULT_UID=1000
           if getent passwd "$DEFAULT_UID" >/dev/null 2>&1; then exit 0; fi
-          echo "Configuracion inicial de Antix OS WSL"
+          echo "Configuracion inicial de antiX OS WSL"
           while true; do
             read -rp "Nuevo nombre de usuario: " username
             [[ "$username" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Usuario invalido."; continue; }
@@ -46,11 +46,14 @@ jobs:
           EOF
           sudo chmod +x /mnt/work/fs/usr/lib/wsl/oobe.sh
           printf "[boot]\nsystemd=false\n[automount]\nenabled=true\n[interop]\nenabled=true\nappendWindowsPath=true\n" | sudo tee /mnt/work/fs/etc/wsl.conf
-          printf "[oobe]\ndefaultUid = 1000\ndefaultName = antix\ncommand = /usr/lib/wsl/oobe.sh\n" | sudo tee /mnt/work/fs/etc/wsl-distribution.conf
-          sudo tar --numeric-owner --exclude='proc/*' --exclude='sys/*' --exclude='dev/*' --exclude='run/*' --exclude='tmp/*' -C /mnt/work/fs -cf - . | gzip -9 > /mnt/work/antix.wsl
-          ls -lh /mnt/work/antix.wsl
+          printf "[oobe]\ndefaultUid = 1000\ndefaultName = antix-26\ncommand = /usr/lib/wsl/oobe.sh\n" | sudo tee /mnt/work/fs/etc/wsl-distribution.conf
+          sudo tar --numeric-owner --exclude='proc/*' --exclude='sys/*' --exclude='dev/*' --exclude='run/*' --exclude='tmp/*' -C /mnt/work/fs -cf - . | gzip -9 > /mnt/work/antix-26.1.wsl
+          ls -lh /mnt/work/antix-26.1.wsl
       - name: Publicar Release
         uses: softprops/action-gh-release@v2
+        with:
+          tag_name: antix26.1-wsl-${{ github.run_number }}
+          files: /mnt/work/antix-26.1.wsl
         with:
           tag_name: antix-wsl-${{ github.run_number }}
           files: /mnt/work/antix.wsl
