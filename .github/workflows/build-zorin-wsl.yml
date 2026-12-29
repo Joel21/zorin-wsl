@@ -28,6 +28,15 @@ jobs:
               wine* playonlinux* bottles* \
               cups* bluez* network-manager* modemmanager* \
               fonts-noto* fonts-smc* \
+              plymouth \
+              xwayland \
+              gnome-shell \
+              gnome-session* \
+              zorin-desktop-session \
+              zorin-exec-guard \
+              bluetooth* \
+              pulseaudio* \
+              pipewire* wireplumber* xdg-desktop-portal* \
               linux-image-* linux-headers-* linux-firmware* || true
             apt-get autoremove -y --purge || true
             apt-get clean
