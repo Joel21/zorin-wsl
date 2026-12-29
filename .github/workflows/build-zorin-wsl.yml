@@ -1,0 +1,51 @@
+name: Build Zorin 18 WSL
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar y extraer ISO
+        run: |
+          sudo apt-get update && sudo apt-get install -y squashfs-tools p7zip-full
+          sudo mkdir -p /mnt/work && sudo chown $USER:$USER /mnt/work
+          curl -fL "https://distro.ibiblio.org/zorinos/18/Zorin-OS-18-Core-64-bit-r3.iso" -o /mnt/work/zorin.iso
+          7z x /mnt/work/zorin.iso casper/filesystem.squashfs -o/mnt/work
+          rm -f /mnt/work/zorin.iso
+          sudo unsquashfs -d /mnt/work/fs /mnt/work/casper/filesystem.squashfs
+      - name: Limpiar GUI y crear OOBE
+        run: |
+          sudo chroot /mnt/work/fs /bin/bash -c "
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get purge -y grub* snapd gdm3 gnome-shell* xserver-xorg* libreoffice* firefox* linux-image-* linux-headers-* || true
+            apt-get autoremove -y --purge || true
+            apt-get clean
+            rm -rf /boot/* /var/lib/apt/lists/* /etc/resolv.conf /etc/machine-id && touch /etc/machine-id
+          "
+          sudo mkdir -p /mnt/work/fs/usr/lib/wsl
+          cat << 'EOF' | sudo tee /mnt/work/fs/usr/lib/wsl/oobe.sh
+          #!/bin/bash
+          set -e
+          DEFAULT_UID=1000
+          if getent passwd "$DEFAULT_UID" >/dev/null 2>&1; then exit 0; fi
+          echo "Configuracion inicial de Zorin OS WSL"
+          while true; do
+            read -rp "Nuevo nombre de usuario: " username
+            [[ "$username" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Usuario invalido."; continue; }
+            useradd -m -u "$DEFAULT_UID" -G sudo -s /bin/bash "$username" && break
+          done
+          passwd "$username"
+          printf "\n[user]\ndefault=%s\n" "$username" >> /etc/wsl.conf
+          EOF
+          sudo chmod +x /mnt/work/fs/usr/lib/wsl/oobe.sh
+          printf "[boot]\nsystemd=false\n[automount]\nenabled=true\n[interop]\nenabled=true\nappendWindowsPath=true\n" | sudo tee /mnt/work/fs/etc/wsl.conf
+          printf "[oobe]\ndefaultUid = 1000\ndefaultName = zorin-18\ncommand = /usr/lib/wsl/oobe.sh\n" | sudo tee /mnt/work/fs/etc/wsl-distribution.conf
+          sudo tar --numeric-owner --exclude='proc/*' --exclude='sys/*' --exclude='dev/*' --exclude='run/*' --exclude='tmp/*' -czf /mnt/work/zorin-18.wsl -C /mnt/work/fs .
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zorin18-wsl-${{ github.run_number }}
+          files: /mnt/work/zorin-18.wsl
