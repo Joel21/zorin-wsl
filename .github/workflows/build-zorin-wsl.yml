@@ -20,27 +20,13 @@ jobs:
         run: |
           sudo chroot /mnt/work/fs /bin/bash -c "
             export DEBIAN_FRONTEND=noninteractive
-            apt-get purge -y \
-              zorin-os-desktop* zorin-appearance* zorin-connect* \
-              grub* snapd flatpak gdm3 gnome-* xserver-xorg* wayland* \
-              mesa-* nvidia-* vulkan-* \
-              libreoffice* firefox* thunderbird* gimp* vlc* rhythmbox* totem* \
-              wine* playonlinux* bottles* \
-              cups* bluez* network-manager* modemmanager* \
-              fonts-noto* fonts-smc* \
-              plymouth \
-              xwayland \
-              gnome-shell \
-              gnome-session* \
-              zorin-desktop-session \
-              zorin-exec-guard \
-              bluetooth* \
-              pulseaudio* \
-              pipewire* wireplumber* xdg-desktop-portal* \
-              linux-image-* linux-headers-* linux-firmware* || true
+            PKGS=\$(dpkg-query -W -f='\${Package}\n' | grep -E '^(zorin-|gnome-|xserver-|wayland|mesa-|nvidia-|vulkan|libreoffice|firefox|thunderbird|vlc|rhythmbox|totem|wine|cups|bluez|network-manager|modemmanager|fonts-|linux-image|linux-headers|linux-modules|linux-firmware|snapd|flatpak)' || true)
+            if [ -n \"\$PKGS\" ]; then
+              apt-get purge -y --allow-remove-essential \$PKGS || true
+            fi
             apt-get autoremove -y --purge || true
             apt-get clean
-            rm -rf /boot/* /var/cache/* /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/icons/* /usr/share/themes/* /usr/share/wallpapers/* /etc/resolv.conf /etc/machine-id
+            rm -rf /boot/* /lib/modules/* /lib/firmware/* /var/lib/snapd/* /opt/* /var/cache/* /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/icons/* /usr/share/themes/* /usr/share/wallpapers/* /usr/share/locale/[a-d]* /usr/share/locale/[f-z]* /etc/resolv.conf /etc/machine-id
             touch /etc/machine-id
           "
           sudo mkdir -p /mnt/work/fs/usr/lib/wsl
