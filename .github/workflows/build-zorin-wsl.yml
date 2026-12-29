@@ -19,10 +19,13 @@ jobs:
       - name: Limpiar GUI y crear OOBE
         run: |
           sudo chroot /mnt/work/fs /bin/bash -c "
-            apt-get purge -y snapd gdm3 gnome-shell* xserver-xorg* libreoffice* firefox* linux-image-* linux-headers-* || true
-            apt-get autoremove -y && apt-get clean
-            rm -rf /var/lib/apt/lists/* /etc/resolv.conf /etc/machine-id && touch /etc/machine-id
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get purge -y grub* snapd gdm3 gnome-shell* xserver-xorg* libreoffice* firefox* linux-image-* linux-headers-* || true
+            apt-get autoremove -y --purge || true
+            apt-get clean
+            rm -rf /boot/* /var/lib/apt/lists/* /etc/resolv.conf /etc/machine-id && touch /etc/machine-id
           "
+          sudo mkdir -p /mnt/work/fs/usr/lib/wsl
           cat << 'EOF' | sudo tee /mnt/work/fs/usr/lib/wsl/oobe.sh
           #!/bin/bash
           set -e
