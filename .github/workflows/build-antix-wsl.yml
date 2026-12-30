@@ -54,6 +54,3 @@ jobs:
         with:
           tag_name: antix26.1-wsl-${{ github.run_number }}
           files: /mnt/work/antix-26.1.wsl
-        with:
-          tag_name: antix-wsl-${{ github.run_number }}
-          files: /mnt/work/antix.wsl
